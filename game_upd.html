@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>RPG королевская битва))</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', 'Monaco', 'DejaVu Sans Mono', monospace;
+      background: linear-gradient(135deg, #20203a 0%, #04070e 100%);
+      color: #ccc;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .controls {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    button {
+      padding: 12px 30px;
+      font-weight: bold;
+      background: #0ff;
+      color: #000;
+      border: none;
+      border-radius: 0px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .battlefield {
+      background: linear-gradient(180deg, #2d5a3b 0%, #153a36 100%);
+      border-radius: 15px;
+      padding: 30px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .position-line {
+      position: relative;
+      height: 120px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(0,0,0,0.3) 0px,
+        rgba(0,0,0,0.3) 2px,
+        transparent 2px,
+        transparent 100px
+      );
+      border-top: 2px solid #8B6914;
+      border-bottom: 2px solid #8B6914;
+    }
+
+    .character {
+      position: absolute;
+      transform: translateX(-50%);
+      bottom: 10px;
+      text-align: center;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .character-icon {
+      width: 70px;
+      height: 70px;
+      background: rgba(0,0,0,0.6);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 35px;
+      border: 3px solid #fb0;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+
+    .character-icon.dead {
+      opacity: 0.4;
+      filter: grayscale(0.5);
+      border-color: #666;
+    }
+
+    .character-name {
+      font-size: 11px;
+      margin-top: 5px;
+      background: rgba(0,0,0,0.7);
+      padding: 2px 6px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    .character-hp {
+      font-size: 10px;
+      color: #fff;
+      background: rgba(0,0,0,0.7);
+      padding: 1px 4px;
+      border-radius: 8px;
+    }
+
+    .stats-panel {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+
+    .stat-card {
+      background: rgba(0,0,0,0.7);
+      padding: 10px 15px;
+      min-width: 150px;
+      text-align: center;
+      border-left: 4px solid #0aa;
+    }
+
+    .stat-card.dead {
+      opacity: 0.5;
+      border-left-color: #666;
+    }
+
+    .stat-card .char-name {
+      color: #5ff;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .stat-card .char-hp {
+      color: #f55;
+      font-size: 12px;
+    }
+
+    .stat-card .char-mp {
+      color: #5aa;
+      font-size: 12px;
+    }
+    
+    .stat-card .char-weapon {
+      color: #ccc;
+      font-size: 12px;
+    }
+
+    .log-panel {
+      background: #000;
+      padding: 15px;
+      margin-top: 20px;
+      border: 1px solid #0aa;
+    }
+
+    .log-header {
+      font-weight: bold;
+      color: #5ff;
+      margin-bottom: 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #0aa;
+    }
+
+    .log-content {
+      height: 250px;
+      overflow-y: auto;
+      font-size: 12px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .log-line {
+      padding: 3px 5px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .log-line.attack {
+      color: #5ff;
+    }
+
+    .log-line.damage {
+      color: #f55;
+    }
+
+    .log-line.death {
+      color: #666;
+      font-weight: bold;
+    }
+
+    .log-line.winner {
+      color: #ff5;
+    }    
+
+    .round-separator {
+      color: #0aa;
+      font-weight: bold;
+      margin: 10px 0;
+      text-align: center;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+    }
+
+    .turn-indicator {
+      text-align: center;
+      margin-bottom: 15px;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1a1a2e;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #0aa;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="controls">
+    <button id="startBtn" onclick="startBattle()">НАЧАТЬ БИТВУ</button>
+  </div>
+
+  <div class="turn-indicator" id="turnIndicator">
+    Начнем?
+  </div>
+
+  <div class="battlefield">
+    <div class="position-line" id="battlefield">
+      <!-- Персонажи тут -->
+    </div>
+  </div>
+
+  <div class="stats-panel" id="statsPanel">
+    <!-- Статистика тут -->
+  </div>
+
+  <div class="log-panel">
+    <div class="log-header">Лог битвы</div>
+    <div class="log-content" id="logContent"></div>
+  </div>
+</div>
+
+<script>
+  class Weapon {
+    constructor(name, attack, durability, range) {
+      this.name = name;
+      this.attack = attack;
+      this.durability = durability;
+      this.initDurability = durability;
+      this.range = range;
+    }
+
+    takeDamage(damage) {
+      if (this.durability === Infinity) return Infinity;
+      const safeDamage = Math.min(damage, 100);
+      this.durability = Math.max(0, this.durability - safeDamage);
+    }
+
+    getDamage() {
+      if (this.durability === 0) return 0;
+      const percent = (this.durability / this.initDurability) * 100;
+      if (percent >= 30) return this.attack;
+      return this.attack / 2;
+    }
+
+    isBroken() {
+      return this.durability === 0;
+    }
+  }
+
+  class Arm extends Weapon { constructor() { super('Рука', 1, Infinity, 1); } }
+  class Bow extends Weapon { constructor() { super('Лук', 10, 200, 3); } }
+  class Sword extends Weapon { constructor() { super('Меч', 25, 500, 1); } }
+  class Knife extends Weapon { constructor() { super('Нож', 5, 300, 1); } }
+  class Staff extends Weapon { constructor() { super('Посох', 8, 300, 2); } }
+
+  class LongBow extends Bow { constructor() { super(); this.name = 'Длинный лук'; this.attack = 15; this.range = 4; } }
+  class Axe extends Sword { constructor() { super(); this.name = 'Секира'; this.attack = 27; this.durability = 800; this.initDurability = 800; } }
+  class StormStaff extends Staff { constructor() { super(); this.name = 'Посох Бури'; this.attack = 10; this.range = 3; } }
+
+
+  class Player {
+    constructor(position, name, icon) {
+      this.life = 100;
+      this.initLife = 100;
+      this.magic = 20;
+      this.initMagic = 20;
+      this.speed = 1;
+      this.attack = 10;
+      this.agility = 5;
+      this.luck = 10;
+      this.description = 'Игрок';
+      this.weapon = new Arm();
+      this.position = position;
+      this.name = name;
+      this.icon = icon || '👤';
+      this.weaponsOrder = [Arm];
+    }
+
+    getLuck() {
+      const randomNumber = Math.random() * 100;
+      return (randomNumber + this.luck) / 100;
+    }
+
+    getDamage(distance) {
+      if (distance > this.weapon.range) return 0;
+      const weaponDamage = this.weapon.getDamage();
+      const safeDistance = Math.max(distance, 1);
+      let damage = (this.attack + weaponDamage) * this.getLuck() / safeDistance;
+      return Math.max(0, Math.min(damage, 100));
+    }
+
+    takeDamage(damage) {
+      const safeDamage = Math.min(damage, 100);
+      this.life = Math.max(0, this.life - safeDamage);
+    }
+
+    isDead() { return this.life === 0; }
+
+    moveLeft(distance) {
+      const moveDistance = Math.min(distance, this.speed);
+      this.position = Math.max(0, this.position - moveDistance);
+    }
+
+    moveRight(distance) {
+      const moveDistance = Math.min(distance, this.speed);
+      this.position += moveDistance;
+    }
+
+    move(distance) {
+      if (distance < 0) this.moveLeft(Math.abs(distance));
+      else this.moveRight(distance);
+    }
+
+    isAttackBlocked() { return this.getLuck() > (100 - this.luck) / 100; }
+
+    dodged() { return this.getLuck() > (100 - this.agility - this.speed * 3) / 100; }
+
+    takeAttack(damage) {
+      if (!isFinite(damage) || isNaN(damage) || damage <= 0) return;
+
+      const incomingDamage = Math.min(damage, 100);
+
+      if (this.isAttackBlocked()) {
+        this.weapon.takeDamage(incomingDamage);
+        addLog(`${this.name} заблокировал атаку! Оружие получило урон ${incomingDamage.toFixed(1)}`, 'damage');
+        return;
+      }
+
+      if (this.dodged()) {
+        addLog(`${this.name} уклонился от атаки!`, 'damage');
+        return;
+      }
+
+      this.takeDamage(incomingDamage);
+      addLog(`${this.name} получил урон ${incomingDamage.toFixed(1)}. Осталось жизни: ${this.life.toFixed(1)}`, 'damage');
+    }
+
+    checkWeapon() {
+      if (this.weapon.isBroken()) {
+        const currentIndex = this.weaponsOrder.findIndex(w => this.weapon instanceof w);
+        if (currentIndex < this.weaponsOrder.length - 1 && currentIndex !== -1) {
+          const NewWeapon = this.weaponsOrder[currentIndex + 1];
+          this.weapon = new NewWeapon();
+          addLog(`${this.name} берет ${this.weapon.name}!`, 'attack');
+        }
+      }
+    }
+
+    tryAttack(enemy) {
+      const distance = Math.abs(this.position - enemy.position);
+
+      if (distance > this.weapon.range) {
+        addLog(`${this.name} не достает до ${enemy.name}! Расстояние: ${distance}, дальность оружия: ${this.weapon.range}`, 'attack');
+        return;
+      }
+
+      const weaponWear = 10 * this.getLuck();
+      this.weapon.takeDamage(weaponWear);
+      addLog(`${this.name} атакует! Износ оружия: ${weaponWear.toFixed(1)}`, 'attack');
+
+      const wasOnSamePosition = this.position === enemy.position;
+
+      let damage;
+      if (wasOnSamePosition) {
+        enemy.moveRight(1);
+        addLog(`${this.name} бьет с удвоенным уроном! ${enemy.name} отступает на 1 позицию`, 'attack');
+        const newDistance = Math.abs(this.position - enemy.position);
+        damage = this.getDamage(newDistance) * 2;
+      } else {
+        damage = this.getDamage(distance);
+      }
+
+      damage = Math.max(0, Math.min(damage, 100));
+
+      if (!isFinite(damage) || isNaN(damage) || damage <= 0) return;
+
+      enemy.takeAttack(damage);
+      this.checkWeapon();
+    }
+
+    chooseEnemy(players) {
+      const alivePlayers = players.filter(p => !p.isDead() && p !== this);
+      if (alivePlayers.length === 0) return null;
+      return alivePlayers.reduce((min, p) => p.life < min.life ? p : min);
+    }
+
+    moveToEnemy(enemy) {
+      const distance = enemy.position - this.position;
+      if (Math.abs(distance) <= this.speed) {
+        this.position = enemy.position;
+      } else if (distance > 0) {
+        this.position += this.speed;
+      } else {
+        this.position -= this.speed;
+      }
+      addLog(`${this.name} двигается к ${enemy.name}. Позиция: ${this.position}`, 'attack');
+    }
+
+    turn(players) {
+      if (this.isDead()) return;
+
+      const enemy = this.chooseEnemy(players);
+      if (!enemy) return;
+
+      addLog(`\n~~~ Ход ${this.name} (${this.description}) ~~~`, 'round');
+      this.moveToEnemy(enemy);
+      this.tryAttack(enemy);
+      this.checkWeapon();
+    }
+  }
+
+  class Warrior extends Player {
+    constructor(position, name, icon) {
+      super(position, name, icon);
+      this.life = 120;
+      this.initLife = 120;
+      this.magic = 20;
+      this.initMagic = 20;
+      this.speed = 2;
+      this.attack = 10;
+      this.description = 'Воин';
+      this.weapon = new Sword();
+      this.weaponsOrder = [Sword, Knife, Arm];
+    }
+
+    takeDamage(damage) {
+      const safeDamage = Math.min(damage, 100);
+      if (this.life < this.initLife * 0.5 && this.getLuck() > 0.8 && this.magic > 0) {
+        const magicDamage = Math.min(safeDamage, this.magic);
+        this.magic = Math.max(0, this.magic - magicDamage);
+        const remainingDamage = safeDamage - magicDamage;
+        if (remainingDamage > 0) {
+          this.life = Math.max(0, this.life - remainingDamage);
+        }
+        addLog(`${this.name} использовал магию для блокировки! Урон ${magicDamage.toFixed(1)} в ману, ${remainingDamage.toFixed(1)} в жизнь. Мана: ${this.magic.toFixed(1)}, жизнь: ${this.life.toFixed(1)}`, 'damage');
+      } else {
+        this.life = Math.max(0, this.life - safeDamage);
+      }
+    }
+  }
+
+  class Archer extends Player {
+    constructor(position, name, icon) {
+      super(position, name, icon);
+      this.life = 80;
+      this.initLife = 80;
+      this.magic = 35;
+      this.initMagic = 35;
+      this.attack = 5;
+      this.agility = 10;
+      this.description = 'Лучник';
+      this.weapon = new Bow();
+      this.weaponsOrder = [Bow, Knife, Arm];
+    }
+
+    getDamage(distance) {
+      if (distance > this.weapon.range) return 0;
+      const weaponDamage = this.weapon.getDamage();
+      const safeDistance = Math.max(distance, 1);
+      let damage = (this.attack + weaponDamage) * this.getLuck() * safeDistance / this.weapon.range;
+      return Math.max(0, Math.min(damage, 100));
+    }
+  }
+
+  class Mage extends Player {
+    constructor(position, name, icon) {
+      super(position, name, icon);
+      this.life = 70;
+      this.initLife = 70;
+      this.magic = 100;
+      this.initMagic = 100;
+      this.attack = 5;
+      this.agility = 8;
+      this.description = 'Маг';
+      this.weapon = new Staff();
+      this.weaponsOrder = [Staff, Knife, Arm];
+    }
+
+    takeDamage(damage) {
+      const safeDamage = Math.min(damage, 100);
+      if (this.magic > this.initMagic * 0.5) {
+        const reducedDamage = safeDamage / 2;
+        this.magic = Math.max(0, this.magic - 12);
+        this.life = Math.max(0, this.life - reducedDamage);
+        addLog(`${this.name} использовал магический щит! Урон уменьшен вдвое. Мана: ${this.magic.toFixed(1)}, жизнь: ${this.life.toFixed(1)}`, 'damage');
+      } else {
+        this.life = Math.max(0, this.life - safeDamage);
+      }
+    }
+  }
+
+  class Dwarf extends Warrior {
+    constructor(position, name, icon) {
+      super(position, name, icon);
+      this.life = 130;
+      this.initLife = 130;
+      this.attack = 15;
+      this.luck = 20;
+      this.description = 'Гном';
+      this.weapon = new Axe();
+     this.weaponsOrder = [Axe, Knife, Arm];
+      this._hitCounter = 0;
+    }
+
+    takeDamage(damage) {
+      let safeDamage = Math.min(damage, 100);
+      this._hitCounter++;
+      if (this._hitCounter % 6 === 0 && this.getLuck() > 0.5) {
+        safeDamage = safeDamage / 2;
+        addLog(`${this.name} отразил шестой удар! Урон уменьшен вдвое до ${safeDamage.toFixed(1)}`, 'damage');
+      }
+      super.takeDamage(safeDamage);
+    }
+  }
+
+  class Crossbowman extends Archer {
+    constructor(position, name, icon) {
+      super(position, name, icon);
+      this.life = 85;
+      this.initLife = 85;
+      this.attack = 8;
+      this.agility = 20;
+      this.luck = 15;
+      this.description = 'Арбалетчик';
+      this.weapon = new LongBow();
+      this.weaponsOrder = [LongBow, Knife, Arm];
+    }
+  }
+
+  class Demiurge extends Mage {
+    constructor(position, name, icon) {
+      super(position, name, icon);
+      this.life = 80;
+      this.initLife = 80;
+      this.magic = 120;
+      this.initMagic = 120;
+      this.attack = 6;
+      this.luck = 12;
+      this.description = 'Демиург';
+      this.weapon = new StormStaff();
+      this.weaponsOrder = [StormStaff, Knife, Arm];
+    }
+
+    getDamage(distance) {
+      let damage;
+      if (this.magic > 0 && this.getLuck() > 0.6) {
+        const baseDamage = super.getDamage(distance);
+        damage = Math.min(baseDamage * 1.5, 100);
+        addLog(`${this.name} усилил урон магией! Урон: ${damage.toFixed(1)}`, 'attack');
+      } else {
+        damage = super.getDamage(distance);
+      }
+      return Math.max(0, Math.min(damage, 100));
+    }
+  }
+
+  let players = [];
+  let isBattleRunning = false;
+  let currentRound = 0;
+  let battleInterval = null;
+
+  // Визуализация
+
+  function addLog(message, type = 'normal') {
+    const logContent = document.getElementById('logContent');
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    if (type === 'attack') line.classList.add('attack');
+    if (type === 'damage') line.classList.add('damage');
+    if (type === 'death') line.classList.add('death');
+    if (type === 'winner') line.classList.add('winner');
+    if (type === 'round') line.classList.add('round-separator');
+
+    line.innerHTML = message;
+    logContent.appendChild(line);
+    line.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function updateBattlefield() {
+    const battlefield = document.getElementById('battlefield');
+    battlefield.innerHTML = '';
+
+    const maxPosition = Math.max(...players.map(p => p.position), 20);
+    battlefield.style.minWidth = `${maxPosition * 70 + 100}px`;
+
+    players.forEach(player => {
+      const charDiv = document.createElement('div');
+      charDiv.className = 'character';
+      charDiv.style.left = `${player.position * 70 + 50}px`;
+
+      const iconDiv = document.createElement('div');
+      iconDiv.className = 'character-icon';
+      if (player.isDead()) iconDiv.classList.add('dead');
+      iconDiv.innerHTML = player.icon;
+
+      const nameSpan = document.createElement('div');
+      nameSpan.className = 'character-name';
+      nameSpan.innerText = player.name;
+
+      const hpSpan = document.createElement('div');
+      hpSpan.className = 'character-hp';
+      hpSpan.innerText = `${player.life.toFixed(1)}`;
+
+      iconDiv.appendChild(nameSpan);
+      iconDiv.appendChild(hpSpan);
+      charDiv.appendChild(iconDiv);
+      battlefield.appendChild(charDiv);
+    });
+  }
+
+  function updateStatsPanel() {
+    const panel = document.getElementById('statsPanel');
+    panel.innerHTML = '';
+
+    players.forEach(player => {
+      const card = document.createElement('div');
+      card.className = 'stat-card';
+      if (player.isDead()) card.classList.add('dead');
+
+      card.innerHTML = `
+        <div class="char-name">${player.icon} ${player.name} (${player.description})</div>
+        <div class="char-hp">Жизнь: ${player.life.toFixed(1)}/${player.initLife}</div>
+        <div class="char-mp">Мана: ${player.magic.toFixed(1)}/${player.initMagic}</div>
+        <div class="char-weapon">Оружие: ${player.weapon.name}</div>
+      `;
+      panel.appendChild(card);
+    });
+  }
+
+  function updateTurnIndicator(text) {
+    document.getElementById('turnIndicator').innerHTML = text;
+  }
+
+  function refreshUI() {
+    updateBattlefield();
+    updateStatsPanel();
+  }
+
+  // Битва
+
+  async function processTurn(player, allPlayers, turnNumber, totalTurns) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        if (!player.isDead() && isBattleRunning) {
+          updateTurnIndicator(`Ход: ${player.name} (${player.description}) [${turnNumber}/${totalTurns}]`);
+          player.turn(allPlayers);
+          refreshUI();
+        }
+        resolve();
+      }, 500);
+    });
+  }
+
+  async function processRound(round, alivePlayers, allPlayers) {
+    addLog(`\n${'~'.repeat(50)}`, 'round');
+    addLog(`РАУНД ${round}`, 'round');
+    addLog(`${'–'.repeat(50)}`, 'round');
+
+    updateTurnIndicator(`Раунд ${round} начинается!`);
+
+    for (let i = 0; i < alivePlayers.length; i++) {
+      if (!isBattleRunning) break;
+      const player = alivePlayers[i];
+      if (!player.isDead()) {
+        await processTurn(player, allPlayers, i + 1, alivePlayers.length);
+      }
+    }
+
+    refreshUI();
+
+    const newAlivePlayers = allPlayers.filter(p => !p.isDead());
+        
+    addLog(`\nПпосле раунда ${round}:`, 'round');
+    allPlayers.forEach(player => {
+      const status = player.isDead() ? 'Убит' : `${player.life.toFixed(1)} HP | ${player.magic.toFixed(1)} MP | Позиция ${player.position}`;
+      addLog(`${player.name} (${player.description}): ${status}`, 'normal');
+    });
+
+    return newAlivePlayers;
+  }
+
+  async function startBattleAsync() {
+    if (isBattleRunning) return;
+        
+    isBattleRunning = true;
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('logContent').innerHTML = '';
+                
+    players = [
+      new Warrior(0, 'Алеша Попович', '⚔️'),
+      new Archer(5, 'Леголас', '🏹'),
+      new Mage(10, 'Гендальф', '🔮'),
+      new Dwarf(3, 'Торин', '🪓'),
+      new Crossbowman(8, 'Винтовка', '🎯'),
+      new Demiurge(2, 'Создатель', '✨')
+    ];
+        
+    addLog('Участники битвы:', 'round');
+    players.forEach(p => {
+      addLog(`- ${p.icon} ${p.name} (${p.description}): позиция ${p.position}, оружие: ${p.weapon.name}`, 'normal');
+    });
+        
+    addLog(`\n${'='.repeat(50)}`, 'round');
+    addLog('БИТВА НАЧАЛАСЬ!', 'round');
+    addLog(`${'='.repeat(50)}\n`, 'round');
+        
+    refreshUI();
+        
+    let round = 1;
+    let alivePlayers = players.filter(p => !p.isDead());
+        
+    while (alivePlayers.length > 1 && round <= 50 && isBattleRunning) {
+      alivePlayers = await processRound(round, alivePlayers, players);
+      round++;
+            
+      if (alivePlayers.length <= 1) break;
+            
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+        
+    addLog(`\n${'~'.repeat(50)}`, 'round');
+    addLog('БИТВА ОКОНЧЕНА', 'round');
+    addLog(`${'–'.repeat(50)}`, 'round');
+        
+    const winners = players.filter(p => !p.isDead());
+    if (winners.length === 1) {
+      const winner = winners[0];
+      addLog(`Победитель: ${winner.name} (${winner.description})!`, 'winner');
+      addLog(`Осталось жизни: ${winner.life.toFixed(1)}, маны: ${winner.magic.toFixed(1)}`, 'normal');
+    } else {
+      addLog('Игроки перебили друг друга! Ничья!', 'normal');
+    }
+        
+    updateTurnIndicator('Битва окончена!');
+    isBattleRunning = false;
+    document.getElementById('startBtn').disabled = false;
+  }
+
+  function startBattle() {
+    if (isBattleRunning) return;
+    startBattleAsync();
+  }
+</script>
+</body>
+</html>
